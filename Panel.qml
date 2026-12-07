@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -27,7 +28,7 @@ Panel {
   readonly property var totals: Model.totalStats(root.stats, root.statsNproc, root.statsMemTotalBytes)
   readonly property bool haveStats: root.totals.containerCount > 0
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.45)
   readonly property color faint: Qt.darker(foreground, 1.7)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
@@ -48,8 +49,8 @@ Panel {
   property bool cursorActive: false
 
   function colorForRow(row) {
-    if (Model.needsAttention(row)) return Color.urgent
-    if (row.running) return Color.accent
+    if (Model.needsAttention(row)) return Commons.Color.urgent
+    if (row.running) return Commons.Color.accent
     return root.faint
   }
 
@@ -190,7 +191,7 @@ Panel {
     hasCursor: selected
     current: activeRow
     foreground: root.foreground
-    accent: Color.accent
+    accent: Commons.Color.accent
 
     onSelectedChanged: if (selected) scrollArea.ensureVisible(rowSurface)
 
@@ -357,8 +358,8 @@ Panel {
               Text {
                 text: Model.GLYPH.docker
                 color: root.listError !== ""
-                  ? Color.urgent
-                  : (Model.attentionCount(root.rows) > 0 ? Color.urgent : root.foreground)
+                  ? Commons.Color.urgent
+                  : (Model.attentionCount(root.rows) > 0 ? Commons.Color.urgent : root.foreground)
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.display
               }
@@ -369,7 +370,7 @@ Panel {
                 iconText: "󰑐"
                 tooltipText: "Refresh now"
                 foreground: root.foreground
-                hoverColor: Color.accent
+                hoverColor: Commons.Color.accent
                 fontFamily: root.fontFamily
                 onClicked: root.refresh()
               }
@@ -399,7 +400,7 @@ Panel {
             visible: text !== ""
             width: parent.width
             text: Model.errorText(root.actionError)
-            color: Color.urgent
+            color: Commons.Color.urgent
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
@@ -415,7 +416,7 @@ Panel {
 
           StateBanner {
             visible: root.listError !== ""
-            tone: Color.urgent
+            tone: Commons.Color.urgent
             glyph: "󰀦"
             title: Model.errorText(root.listError)
             detail: ""
@@ -505,7 +506,7 @@ Panel {
                         text: rowEntry.busy
                           ? Model.busyLabel(root.busyAction)
                           : (Model.statusText(rowEntry.modelData) + (Model.rowStatLine(rowEntry.modelData, rowEntry.stat) !== "" ? " · " + Model.rowStatLine(rowEntry.modelData, rowEntry.stat) : ""))
-                        color: Model.needsAttention(rowEntry.modelData) ? Color.urgent : root.faint
+                        color: Model.needsAttention(rowEntry.modelData) ? Commons.Color.urgent : root.faint
                         font.family: root.fontFamily
                         font.pixelSize: Style.font.caption
                         elide: Text.ElideRight
@@ -527,7 +528,7 @@ Panel {
                           iconText: modelData.icon
                           tooltipText: modelData.tooltip
                           foreground: root.foreground
-                          hoverColor: modelData.urgent ? Color.urgent : Color.accent
+                          hoverColor: modelData.urgent ? Commons.Color.urgent : Commons.Color.accent
                           fontFamily: root.fontFamily
                           onClicked: root.primaryAction(modelData.id, rowEntry.modelData.name)
                         }
@@ -556,7 +557,7 @@ Panel {
                     width: parent.width
                     visible: text !== ""
                     text: Model.expandedMeta(rowEntry.modelData)
-                    color: Model.needsAttention(rowEntry.modelData) ? Color.urgent : root.dim
+                    color: Model.needsAttention(rowEntry.modelData) ? Commons.Color.urgent : root.dim
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.caption
                     wrapMode: Text.WordWrap
@@ -586,7 +587,7 @@ Panel {
                         iconText: modelData.icon
                         tooltipText: modelData.label
                         foreground: root.foreground
-                        hoverColor: modelData.urgent ? Color.urgent : Color.accent
+                        hoverColor: modelData.urgent ? Commons.Color.urgent : Commons.Color.accent
                         fontFamily: root.fontFamily
                         onClicked: root.menuAction(modelData, rowEntry.modelData.name)
                       }
