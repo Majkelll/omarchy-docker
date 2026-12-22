@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 - 2026-12-22
+
+- Compose stacks: one row per compose project above the container list, with
+  Restart, Stop and Start buttons that act on every container in the stack in
+  one docker call. Actions follow each container's state rules, and Stop is a
+  plain `docker stop` — never `docker compose down` — so containers and
+  volumes survive. Scriptable as `stackStart|stackStop|stackRestart <project>`.
+
 ## 1.0.2 - 2026-12-07
 
 - Qualify every palette reference as `Commons.Color.*` (with

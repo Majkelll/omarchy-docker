@@ -51,6 +51,13 @@ jobs:
           ./bin/omarchy-docker-ctl stop omarchy-docker-ci 5
           docker ps -a --filter name=omarchy-docker-ci --format '{{.Status}}' | grep -qi '^Exited'
 
+          # One stack action covers the whole compose project in a single call
+          ./bin/omarchy-docker-ctl stack start omarchy-docker-ci
+          docker ps -a --filter name=omarchy-docker-ci --format '{{.Status}}' | grep -qi '^Up'
+          ./bin/omarchy-docker-ctl stack restart omarchy-docker-ci
+          ./bin/omarchy-docker-ctl stack stop 5 omarchy-docker-ci
+          docker ps -a --filter name=omarchy-docker-ci --format '{{.Status}}' | grep -qi '^Exited'
+
           # remove refuses anything docker itself would refuse, and only that
           if ./bin/omarchy-docker-ctl remove nonexistent-container 2>/dev/null; then
             echo "expected remove of a nonexistent container to fail" >&2
