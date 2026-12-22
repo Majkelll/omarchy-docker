@@ -23,9 +23,11 @@ Panel {
   property string actionError: ""
   property string busyAction: ""
   property string busyName: ""
+  property string busyStack: ""
   property string pendingRemove: ""
 
   readonly property var totals: Model.totalStats(root.stats, root.statsNproc, root.statsMemTotalBytes)
+  readonly property var stacks: Model.stacks(root.rows)
   readonly property bool haveStats: root.totals.containerCount > 0
 
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
@@ -118,6 +120,13 @@ Panel {
     if (id === "start") { root.hostWidget.start(name); return }
     if (id === "stop") { root.hostWidget.stop(name); return }
     if (id === "restart") { root.hostWidget.restart(name); return }
+  }
+
+  function stackAction(id, project) {
+    if (!root.hostWidget) return
+    if (id === "start") { root.hostWidget.startStack(project); return }
+    if (id === "stop") { root.hostWidget.stopStack(project); return }
+    if (id === "restart") { root.hostWidget.restartStack(project); return }
   }
 
   function menuAction(item, name) {
@@ -407,6 +416,97 @@ Panel {
           }
 
           PanelSeparator { foreground: root.foreground }
+
+          PanelSectionHeader {
+            text: "STACKS"
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            visible: root.stacks.length > 0
+          }
+
+          Column {
+            visible: root.stacks.length > 0
+            width: parent.width
+            spacing: Style.spacing.sm
+
+            Repeater {
+              model: root.stacks
+
+              delegate: Item {
+                id: stackEntry
+                required property var modelData
+                readonly property bool busy: root.busyStack === modelData.project
+
+                width: parent.width
+                implicitHeight: stackContent.implicitHeight + Style.spacing.xl
+
+                Item {
+                  id: stackContent
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  anchors.leftMargin: Style.spacing.rowPaddingX
+                  anchors.rightMargin: Style.spacing.rowPaddingX
+                  anchors.verticalCenter: parent.verticalCenter
+                  implicitHeight: stackLabels.implicitHeight
+
+                  Column {
+                    id: stackLabels
+                    anchors.left: parent.left
+                    anchors.right: stackActions.left
+                    anchors.rightMargin: Style.spacing.lg
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Style.spacing.xxs
+
+                    Text {
+                      width: parent.width
+                      text: stackEntry.modelData.project
+                      color: root.foreground
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      font.bold: true
+                      elide: Text.ElideRight
+                    }
+
+                    Text {
+                      width: parent.width
+                      text: stackEntry.busy ? Model.busyLabel(root.busyAction) : stackEntry.modelData.summary
+                      color: root.faint
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      elide: Text.ElideRight
+                    }
+                  }
+
+                  Row {
+                    id: stackActions
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Style.spacing.xs
+                    visible: !stackEntry.busy
+
+                    Repeater {
+                      model: stackEntry.modelData.actions
+
+                      delegate: PanelActionButton {
+                        required property var modelData
+                        iconText: modelData.icon
+                        tooltipText: modelData.tooltip
+                        foreground: root.foreground
+                        hoverColor: modelData.urgent ? Commons.Color.urgent : Commons.Color.accent
+                        fontFamily: root.fontFamily
+                        onClicked: root.stackAction(modelData.id, stackEntry.modelData.project)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          PanelSeparator {
+            foreground: root.foreground
+            visible: root.stacks.length > 0
+          }
 
           PanelSectionHeader {
             text: "CONTAINERS"

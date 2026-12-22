@@ -179,6 +179,34 @@ cmd_lifecycle() {
   esac
 }
 
+# One action across every container of a compose stack, in a single docker
+# call — `stack start|restart <name>...` and `stack stop <timeout> <name>...`.
+# The panel picks the names by the same per-state rules a single row uses, so
+# nothing here is offered by guesswork, and nothing is ever removed: a stack
+# stop is a plain `docker stop`, and the containers are still there to start.
+cmd_stack() {
+  local action=${1:-}
+  shift || true
+  require_docker
+
+  if [[ $action == stop ]]; then
+    local timeout=${1:-}
+    shift || true
+    [[ $timeout =~ ^[0-9]+$ ]] || timeout=$DEFAULT_STOP_TIMEOUT
+    (( $# > 0 )) || die "no-container"
+    docker_do "stop-failed" docker stop -t "$timeout" -- "$@"
+    return
+  fi
+
+  case "$action" in
+    start | restart)
+      (( $# > 0 )) || die "no-container"
+      docker_do "${action}-failed" docker "$action" -- "$@"
+      ;;
+    *) die "unknown-action" ;;
+  esac
+}
+
 # Never forced: docker's own rule decides what may go, so nothing running,
 # paused, or restarting can be removed regardless of what a stale panel
 # believes. Plain `docker rm` — never -f, never -v — so the image and every
@@ -263,6 +291,7 @@ main() {
     stats) cmd_stats ;;
     stop) cmd_lifecycle stop "${1:-}" "${2:-}" ;;
     start | restart | pause | unpause | kill) cmd_lifecycle "$cmd" "${1:-}" ;;
+    stack) cmd_stack "$@" ;;
     remove) cmd_remove "${1:-}" ;;
     logs) cmd_logs "${1:-}" ;;
     shell) cmd_shell "${1:-}" ;;

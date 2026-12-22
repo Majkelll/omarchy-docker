@@ -310,6 +310,74 @@ function rowMenuActions(row) {
   return items
 }
 
+// -------------------------------------------------------------------- stacks
+
+// Every compose project with at least one container in the list, in the
+// order it first appears. Standalone containers carry no project label and
+// belong to no stack. A stack's actions follow what its members can do: a
+// stack with something active can be restarted or stopped, and a stack with
+// something stopped can be started.
+function stacks(rows) {
+  var list = Array.isArray(rows) ? rows : []
+  var order = []
+  var byProject = {}
+  for (var i = 0; i < list.length; i++) {
+    var project = clean(list[i].project)
+    if (project === "") continue
+    if (!byProject[project]) { byProject[project] = []; order.push(project) }
+    byProject[project].push(list[i])
+  }
+  var out = []
+  for (var j = 0; j < order.length; j++) {
+    var members = byProject[order[j]]
+    var canStart = false
+    var canStopRestart = false
+    for (var k = 0; k < members.length; k++) {
+      var rules = stateRules(members[k].state)
+      if (rules.start) canStart = true
+      if (rules.stopRestart) canStopRestart = true
+    }
+    out.push({
+      project: order[j],
+      total: members.length,
+      summary: summary(members),
+      actions: stackActions(canStart, canStopRestart)
+    })
+  }
+  return out
+}
+
+// The stack-row buttons in the same order rowActions draws them.
+function stackActions(canStart, canStopRestart) {
+  var actions = []
+  if (canStopRestart) {
+    actions.push({ id: "restart", icon: GLYPH.restart, tooltip: "Restart stack", urgent: false })
+    actions.push({ id: "stop", icon: GLYPH.stop, tooltip: "Stop stack", urgent: true })
+  }
+  if (canStart) actions.push({ id: "start", icon: GLYPH.start, tooltip: "Start stack", urgent: false })
+  return actions
+}
+
+// The containers a stack action applies to — chosen by the same per-state
+// rules a single container row uses, so a stack action never names a
+// container docker would refuse it on.
+function stackTargets(rows, project, action) {
+  var list = Array.isArray(rows) ? rows : []
+  var name = clean(project)
+  var out = []
+  if (name === "") return out
+  for (var i = 0; i < list.length; i++) {
+    if (clean(list[i].project) !== name) continue
+    var rules = stateRules(list[i].state)
+    if (action === "start") {
+      if (rules.start) out.push(list[i].name)
+    } else if (action === "stop" || action === "restart") {
+      if (rules.stopRestart) out.push(list[i].name)
+    }
+  }
+  return out
+}
+
 // The second line under a container's name: docker's own status (uptime,
 // or "Exited …") plus live CPU/RAM when known — nothing else. Health,
 // compose project, restart count, and ports are only interesting once you
@@ -442,6 +510,9 @@ if (typeof module !== "undefined") {
     rowActions: rowActions,
     rowMenuActions: rowMenuActions,
     rowStatLine: rowStatLine,
+    stacks: stacks,
+    stackActions: stackActions,
+    stackTargets: stackTargets,
     expandedMeta: expandedMeta,
     clampIndex: clampIndex,
     busyLabel: busyLabel,

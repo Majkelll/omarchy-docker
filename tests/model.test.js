@@ -219,4 +219,45 @@ assert.strictEqual(Model.errorText("not-removable:weird"), "Docker will not remo
 // anything it has no name for.
 assert.strictEqual(Model.errorText("port is already allocated"), "port is already allocated")
 
+// --------------------------------------------------------------------- stacks
+
+const stackRows = [
+  { name: "web", state: "running", project: "shop" },
+  { name: "db", state: "exited", project: "shop" },
+  { name: "cache", state: "paused", project: "shop" },
+  { name: "solo", state: "running", project: "" },
+  { name: "api", state: "created", project: "blog" },
+  { name: "ui", state: "running", project: "blog" }
+]
+
+const grouped = Model.stacks(stackRows)
+assert.deepStrictEqual(grouped.map(s => s.project), ["shop", "blog"])
+assert.strictEqual(grouped[0].total, 3)
+assert.strictEqual(grouped[0].summary, "1 running · 1 paused · 1 stopped")
+assert.deepStrictEqual(grouped[0].actions.map(a => a.id), ["restart", "stop", "start"])
+assert.deepStrictEqual(grouped[1].actions.map(a => a.id), ["restart", "stop", "start"])
+
+// Standalone containers belong to no stack.
+assert.deepStrictEqual(Model.stacks([]), [])
+assert.deepStrictEqual(Model.stacks([{ name: "solo", state: "running", project: "" }]), [])
+
+// A stack with nothing active offers Start and nothing to stop or restart;
+// a stack that is all up offers the opposite.
+assert.deepStrictEqual(
+  Model.stacks([{ name: "a", state: "exited", project: "idle" }, { name: "b", state: "dead", project: "idle" }])[0].actions.map(a => a.id),
+  ["start"]
+)
+assert.deepStrictEqual(
+  Model.stacks([{ name: "a", state: "running", project: "up" }])[0].actions.map(a => a.id),
+  ["restart", "stop"]
+)
+
+assert.deepStrictEqual(Model.stackTargets(stackRows, "shop", "stop"), ["web", "cache"])
+assert.deepStrictEqual(Model.stackTargets(stackRows, "shop", "restart"), ["web", "cache"])
+assert.deepStrictEqual(Model.stackTargets(stackRows, "shop", "start"), ["db"])
+assert.deepStrictEqual(Model.stackTargets(stackRows, "blog", "start"), ["api"])
+assert.deepStrictEqual(Model.stackTargets(stackRows, "nope", "stop"), [])
+assert.deepStrictEqual(Model.stackTargets(stackRows, "", "stop"), [])
+assert.deepStrictEqual(Model.stackTargets(stackRows, "shop", "wut"), [])
+
 console.log("All Model.js tests passed")

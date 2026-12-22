@@ -16,6 +16,11 @@ popup, the docker commands you'd otherwise be typing by hand.
   Start) sit right on the row. Removing is behind a confirmation that starts
   on Cancel, and only ever appears where docker will actually allow it —
   nothing running, paused, or restarting can be removed.
+- **Compose stacks first.** Containers created by Compose are grouped into one
+  row per project above the container list, with Restart, Stop and Start
+  buttons that act on every container in the stack — offered by the same
+  per-state rules as a single row. A stack stop is a plain `docker stop`,
+  never `docker compose down`: containers and volumes survive.
 - **Live CPU and RAM, always on.** Every active row shows its own usage;
   the header shows a total normalized against the whole machine — CPU
   against every core, RAM against the machine's own total — so the number
@@ -79,6 +84,23 @@ button:
 | Kill now | running or restarting |
 | Open 127.0.0.1:*port* | one entry per published port, while the container is running — a published port survives a stop, but nothing would be listening on it |
 
+## Stacks
+
+Every compose project with containers in the list gets its own row above the
+containers, with a running/stopped summary and the actions its members allow:
+
+| Button | Runs |
+|---|---|
+| **↻ Restart stack** | `docker restart` on the stack's active containers |
+| **■ Stop stack** | `docker stop -t <stopTimeoutSec>` on the stack's active containers — a plain stop, never `docker compose down`, so containers and volumes survive |
+| **▶ Start stack** | `docker start` on the stack's stopped containers |
+
+A stack shows only what its containers' states permit: one that is fully up
+shows Restart and Stop, one that is fully down shows only Start. Each stack
+action is one docker call naming every container it applies to.
+Standalone containers (no `com.docker.compose.project` label) belong to no
+stack.
+
 ## CPU and RAM
 
 The container list and the CPU/RAM sample are two separate docker calls on
@@ -129,6 +151,7 @@ omarchy-shell io.github.majkelll.omarchy-docker toggle             # open or clo
 omarchy-shell io.github.majkelll.omarchy-docker list                # a one-line summary, e.g. "3 running · 1 stopped"
 omarchy-shell io.github.majkelll.omarchy-docker refresh             # refresh the list now
 omarchy-shell io.github.majkelll.omarchy-docker start|stop|restart <name>
+omarchy-shell io.github.majkelll.omarchy-docker stackStart|stackStop|stackRestart <project>
 omarchy-shell io.github.majkelll.omarchy-docker pause|unpause|kill <name>
 omarchy-shell io.github.majkelll.omarchy-docker remove <name>       # opens the popup and asks — never deletes outright
 omarchy-shell io.github.majkelll.omarchy-docker logs <name>         # opens a terminal with the container's logs

@@ -26,6 +26,9 @@ BarWidget {
   property string actionError: ""
   property string busyAction: ""
   property string busyName: ""
+  // A stack action is busy under its project name, kept apart from busyName
+  // so a container that shares the project's name is never painted busy.
+  property string busyStack: ""
   // Set by the `remove` IPC call so a keybinding cannot skip the
   // confirmation a click on the row's Remove button already goes through —
   // the panel watches this and puts the dialog on screen itself.
@@ -47,7 +50,7 @@ BarWidget {
   // assumed present.
   readonly property var mirroredProperties: ["bar", "settings", "rows", "stats",
     "statsNproc", "statsMemTotalBytes", "listError", "actionError",
-    "busyAction", "busyName", "pendingRemove"]
+    "busyAction", "busyName", "busyStack", "pendingRemove"]
 
   function injectPanel() {
     var target = panelLoader.item
@@ -118,6 +121,27 @@ BarWidget {
   function unpauseContainer(name) { return root.runAction("unpause", name) }
   function killContainer(name) { return root.runAction("kill", name) }
   function removeContainer(name) { return root.runAction("remove", name) }
+
+  // One docker call for the whole stack: the panel picked the names by the
+  // same state rules as a single row, so this only ever asks docker for what
+  // it would allow per container.
+  function runStackAction(action, project) {
+    if (root.busyAction !== "") return "busy"
+    var names = Model.stackTargets(root.rows, project, action)
+    if (names.length === 0) return "empty"
+    root.busyAction = action
+    root.busyStack = project
+    root.injectPanel()
+    var args = [root.ctlPath, "stack", action]
+    if (action === "stop") args.push(String(root.stopTimeoutSec))
+    actionProc.command = args.concat(names)
+    actionProc.running = true
+    return "ok"
+  }
+
+  function startStack(project) { return root.runStackAction("start", project) }
+  function stopStack(project) { return root.runStackAction("stop", project) }
+  function restartStack(project) { return root.runStackAction("restart", project) }
 
   function openLogs(name) { Quickshell.execDetached([root.ctlPath, "logs", name]) }
   function openShell(name) { Quickshell.execDetached([root.ctlPath, "shell", name]) }
@@ -211,6 +235,7 @@ BarWidget {
       root.actionError = code === 0 ? "" : (Model.clean(actionProc.stderrText) || (root.busyAction + "-failed"))
       root.busyAction = ""
       root.busyName = ""
+      root.busyStack = ""
       actionProc.stderrText = ""
       root.injectPanel()
       root.refreshList()
@@ -245,6 +270,9 @@ BarWidget {
     function start(name: string): string { return root.start(name) }
     function stop(name: string): string { return root.stop(name) }
     function restart(name: string): string { return root.restart(name) }
+    function stackStart(project: string): string { return root.startStack(project) }
+    function stackStop(project: string): string { return root.stopStack(project) }
+    function stackRestart(project: string): string { return root.restartStack(project) }
     function pause(name: string): string { return root.pauseContainer(name) }
     function unpause(name: string): string { return root.unpauseContainer(name) }
     function kill(name: string): string { return root.killContainer(name) }
